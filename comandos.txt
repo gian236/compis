@@ -1,0 +1,39 @@
+$env:JFLEX_JAR = "C:\Users\gianp\OneDrive\Escritorio\Semestre_6\Compiladores\pcompis\variables\jflex-1.9.1\jflex-1.9.1\lib\jflex-full-1.9.1.jar"
+$env:CUP_JAR = "C:\Users\gianp\OneDrive\Escritorio\Semestre_6\Compiladores\pcompis\variables\java-cup-bin-11b-20160615\java-cup-11b.jar"
+$env:CUP_RT    = "C:\Users\gianp\OneDrive\Escritorio\Semestre_6\Compiladores\pcompis\variables\java-cup-bin-11b-20160615\java-cup-11b-runtime.jar"
+
+cd parser
+java -jar "$env:CUP_HOME" -parser Parser -symbols sym -nonterms parser.cup
+
+java -jar "$env:JFLEX_HOME" scanner/Scanner.flex
+
+Compilar
+javac -cp ".;C:\Users\gianp\OneDrive\Escritorio\Semestre_6\Compiladores\pcompis\variables\java-cup-bin-11b-20160615\java-cup-11b-runtime.jar" parser\Parser.java parser\sym.java lexer\Lexer.java
+
+Ejecutar
+java -cp ".;C:\Users\gianp\OneDrive\Escritorio\Semestre_6\Compiladores\pcompis\variables\java-cup-bin-11b-20160615\java-cup-11b-runtime.jar" parser.Parser
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+$env:CLASSPATH = ".;$(Get-Location)\classes;C:\C:\Users\gianp\Downloads\java-cup-bin-11b-20160615\java-cup-11b-runtime.jar"
+$env:CUP_JAR = "C:\Users\gianp\Downloads\java-cup-bin-11b-20160615\java-cup-11b.jar"
+$env:CUP_RUNTIME_JAR = "C:\Users\gianp\Downloads\java-cup-bin-11b-20160615\java-cup-11b.jar"
+cd parser
+java -jar $env:CUP_JAR -parser Parser -symbols sym -nonterms parser.cup
+cd ..
+javac -d classes parser/sym.java
+
+#compilar lever dado, que tenemos un parser
+java -jar 

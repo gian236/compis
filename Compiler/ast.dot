@@ -1,0 +1,11 @@
+digraph AST {
+  node0 [label="BinOp(*)"];
+  node1 [label="Num(5.0)"];
+  node2 [label="BinOp(+)"];
+  node3 [label="Num(10.0)"];
+  node4 [label="Num(5.0)"];
+  node2 -> node3;
+  node2 -> node4;
+  node0 -> node1;
+  node0 -> node2;
+}

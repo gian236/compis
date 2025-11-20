@@ -1,0 +1,7 @@
+doble:
+t0 := (n + n)
+RETURN t0
+main:
+t1 := CALL doble(5)
+x := t1
+RETURN x

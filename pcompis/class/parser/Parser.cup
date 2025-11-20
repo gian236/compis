@@ -1,0 +1,150 @@
+package parser;
+import java_cup.runtime.*;
+import ast.*; 
+
+parser code {:
+    public void syntax_error(Symbol cur_token) {
+        System.err.println("Error de sintaxis en línea " + (cur_token.left + 1) +
+                           ", columna " + (cur_token.right + 1) +
+                           " — token: " + cur_token.value);
+    }
+
+    public void unrecovered_syntax_error(Symbol cur_token) {
+        System.err.println("Error grave en línea " + (cur_token.left + 1) +
+                           ", columna " + (cur_token.right + 1) +
+                           " — continuando análisis...");
+    }
+:};
+
+/* Terminales */
+terminal INT, FLOAT, VOID;
+terminal IF, ELSE, WHILE, RETURN;
+terminal SEMICOLON, COMMA;
+terminal LPAREN, RPAREN, LBRACE, RBRACE, LBRACKET, RBRACKET;
+terminal ASSIGN;
+terminal PLUS, MINUS, MULT, DIV, MOD;
+terminal EQ, NEQ, LT, GT, LEQ, GEQ;
+terminal AND, OR, NOT;
+terminal String ID;
+terminal Integer INT_LIT;
+terminal Float FLOAT_LIT;
+terminal String STRING_LIT;
+
+/* No terminales */
+non terminal ProgramNode Program;
+non terminal ListNode<DeclNode> DeclList;
+non terminal DeclNode Decl;
+non terminal DeclNode VarDecl;
+non terminal FuncDeclNode FuncDecl;
+non terminal TypeNode Type;
+non terminal ListNode<ParamNode> ParamList;
+non terminal ParamNode Param;
+non terminal ListNode<StmtNode> StmtList;
+non terminal StmtNode Stmt;
+non terminal AssignNode AssignStmt;
+non terminal IfNode IfStmt;
+non terminal WhileNode WhileStmt;
+non terminal ReturnNode ReturnStmt;
+non terminal ExprStmtNode ExprStmt;
+non terminal ExprNode Expr;
+non terminal ListNode<ExprNode> ArgList;
+
+/* Precedencia */
+precedence left OR;
+precedence left AND;
+precedence left EQ, NEQ;
+precedence left LT, GT, LEQ, GEQ;
+precedence left PLUS, MINUS;
+precedence left MULT, DIV, MOD;
+precedence right NOT;
+
+/* Reglas */
+start with Program;
+
+Program ::= DeclList:l {: RESULT = new ProgramNode(l); :} ;
+
+DeclList ::= DeclList:dl Decl:d {: dl.add(d); RESULT = dl; :}
+           | {: RESULT = new ListNode<DeclNode>(); :} ;
+
+Decl ::= VarDecl:v {: RESULT = v; :}  // Sin cast, ya que VarDecl es DeclNode
+       | FuncDecl:f {: RESULT = f; :}
+       | error SEMICOLON {: 
+            System.err.println("Error en declaración, saltando..."); 
+            RESULT = new VarDeclNode(new TypeNode("int"), "error");
+         :} ;
+
+VarDecl ::= Type:t ID:id SEMICOLON
+          {: RESULT = new VarDeclNode(t, id); :}
+          | Type:t ID:id LBRACKET INT_LIT:size RBRACKET SEMICOLON
+          {: RESULT = new VarDeclNode(t, id, size); :} ;
+
+Type ::= INT {: RESULT = new TypeNode("int"); :}
+       | FLOAT {: RESULT = new TypeNode("float"); :}
+       | VOID {: RESULT = new TypeNode("void"); :} ;
+
+FuncDecl ::= Type:t ID:id LPAREN ParamList:pl RPAREN LBRACE StmtList:sl RBRACE
+          {: RESULT = new FuncDeclNode(t, id, pl, sl); :} ;
+
+ParamList ::= ParamList:pl COMMA Param:p {: pl.add(p); RESULT = pl; :}
+            | Param:p {: RESULT = new ListNode<ParamNode>(); RESULT.add(p); :}
+            | {: RESULT = new ListNode<ParamNode>(); :} ;
+
+Param ::= Type:t ID:id {: RESULT = new ParamNode(t, id); :} ;
+
+StmtList ::= StmtList:sl Stmt:s {: sl.add(s); RESULT = sl; :}
+           | {: RESULT = new ListNode<StmtNode>(); :} ;
+
+Stmt ::= VarDecl:v {: RESULT = v; :}
+       | AssignStmt:a {: RESULT = a; :}
+       | IfStmt:i {: RESULT = i; :}
+       | WhileStmt:w {: RESULT = w; :}
+       | ReturnStmt:r {: RESULT = r; :}
+       | ExprStmt:e {: RESULT = e; :}
+       | error SEMICOLON {: 
+            System.err.println("Error en sentencia, recuperado."); 
+            RESULT = new ExprStmtNode(new IntNode(0));
+         :} ;
+
+AssignStmt ::= ID:id ASSIGN Expr:e SEMICOLON
+             {: RESULT = new AssignNode(id, e); :}
+             | ID:id LBRACKET Expr:idx RBRACKET ASSIGN Expr:e SEMICOLON
+             {: RESULT = new AssignNode(id, idx, e); :} ;
+
+IfStmt ::= IF LPAREN Expr:e RPAREN LBRACE StmtList:then_block RBRACE
+         {: RESULT = new IfNode(e, then_block, null); :}
+         | IF LPAREN Expr:e RPAREN LBRACE StmtList:then_block RBRACE ELSE LBRACE StmtList:else_block RBRACE
+         {: RESULT = new IfNode(e, then_block, else_block); :} ;
+
+WhileStmt ::= WHILE LPAREN Expr:e RPAREN LBRACE StmtList:body RBRACE
+            {: RESULT = new WhileNode(e, body); :} ;
+
+ReturnStmt ::= RETURN Expr:e SEMICOLON {: RESULT = new ReturnNode(e); :}
+             | RETURN SEMICOLON {: RESULT = new ReturnNode(null); :} ;
+
+ExprStmt ::= Expr:e SEMICOLON {: RESULT = new ExprStmtNode(e); :} ;
+
+Expr ::= INT_LIT:i {: RESULT = new IntNode(i); :}
+       | FLOAT_LIT:f {: RESULT = new FloatNode(f); :}
+       | STRING_LIT:s {: RESULT = new StringNode(s); :}
+       | ID:id {: RESULT = new IdNode(id); :}
+       | ID:id LBRACKET Expr:idx RBRACKET {: RESULT = new ArrayAccessNode(id, idx); :}
+       | Expr:left PLUS Expr:right {: RESULT = new BinOpNode("+", left, right); :}
+       | Expr:left MINUS Expr:right {: RESULT = new BinOpNode("-", left, right); :}
+       | Expr:left MULT Expr:right {: RESULT = new BinOpNode("*", left, right); :}
+       | Expr:left DIV Expr:right {: RESULT = new BinOpNode("/", left, right); :}
+       | Expr:left MOD Expr:right {: RESULT = new BinOpNode("%", left, right); :}
+       | Expr:left EQ Expr:right {: RESULT = new BinOpNode("==", left, right); :}
+       | Expr:left NEQ Expr:right {: RESULT = new BinOpNode("!=", left, right); :}
+       | Expr:left LT Expr:right {: RESULT = new BinOpNode("<", left, right); :}
+       | Expr:left GT Expr:right {: RESULT = new BinOpNode(">", left, right); :}
+       | Expr:left LEQ Expr:right {: RESULT = new BinOpNode("<=", left, right); :}
+       | Expr:left GEQ Expr:right {: RESULT = new BinOpNode(">=", left, right); :}
+       | Expr:left AND Expr:right {: RESULT = new BinOpNode("&&", left, right); :}
+       | Expr:left OR Expr:right {: RESULT = new BinOpNode("||", left, right); :}
+       | NOT Expr:e {: RESULT = new UnaryOpNode("!", e); :}
+       | LPAREN Expr:e RPAREN {: RESULT = e; :}
+       | ID:id LPAREN ArgList:args RPAREN {: RESULT = new FuncCallNode(id, args); :} ;
+
+ArgList ::= ArgList:el COMMA Expr:e {: el.add(e); RESULT = el; :}
+          | Expr:e {: RESULT = new ListNode<ExprNode>(); RESULT.add(e); :}
+          | {: RESULT = new ListNode<ExprNode>(); :} ;

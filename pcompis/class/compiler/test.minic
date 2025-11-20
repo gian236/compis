@@ -1,0 +1,9 @@
+int doble(int n) {
+    return n + n;
+}
+
+int main() {
+    int x;
+    x = doble(5);
+    return x;
+}
